@@ -1,0 +1,471 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Smart Offer Slot Booking System API",
+    "version": "1.0.0",
+    "description": "Full API documentation for the Smart Offer Slot Booking System developed during the Hackathon."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "summary": "Register Merchant Admin",
+        "description": "Create a new merchant account and automatically seed a default business profile.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password"],
+                "properties": {
+                  "name": { "type": "string", "example": "Jane Merchant" },
+                  "email": { "type": "string", "example": "jane@merchant.com" },
+                  "password": { "type": "string", "example": "Merchant@123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string", "format": "uuid" },
+                        "name": { "type": "string" },
+                        "email": { "type": "string" },
+                        "role": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "User already exists or missing fields" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Admin Login",
+        "description": "Authenticate an admin and return a JWT access token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "admin@smartoffer.com" },
+                  "password": { "type": "string", "example": "Admin@123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string", "format": "uuid" },
+                        "name": { "type": "string" },
+                        "email": { "type": "string" },
+                        "role": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/api/business": {
+      "get": {
+        "summary": "Get Business Profile",
+        "description": "Retrieve the business details.",
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "post": {
+        "summary": "Create Business Profile",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "business_type", "owner_name", "phone", "email", "address", "city"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "business_type": { "type": "string", "enum": ["Restaurant", "Gym", "Salon", "Clinic", "Coaching", "Turf", "Other"] },
+                  "owner_name": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "email": { "type": "string" },
+                  "address": { "type": "string" },
+                  "city": { "type": "string" },
+                  "logo_url": { "type": "string" },
+                  "opening_time": { "type": "string", "example": "06:00" },
+                  "closing_time": { "type": "string", "example": "22:00" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" }
+        }
+      }
+    },
+    "/api/business/{id}": {
+      "put": {
+        "summary": "Update Business Profile",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "business_type", "owner_name", "phone", "email", "address", "city"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "business_type": { "type": "string" },
+                  "owner_name": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "email": { "type": "string" },
+                  "address": { "type": "string" },
+                  "city": { "type": "string" },
+                  "logo_url": { "type": "string" },
+                  "opening_time": { "type": "string" },
+                  "closing_time": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated" }
+        }
+      }
+    },
+    "/api/offers": {
+      "get": {
+        "summary": "Get Offers list",
+        "parameters": [
+          { "name": "public", "in": "query", "schema": { "type": "string", "example": "true" } },
+          { "name": "business_type", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "min_price", "in": "query", "schema": { "type": "number" } },
+          { "name": "max_price", "in": "query", "schema": { "type": "number" } },
+          { "name": "available_only", "in": "query", "schema": { "type": "string", "example": "true" } },
+          { "name": "sort_by", "in": "query", "schema": { "type": "string", "enum": ["price_low", "discount_high", "newest", "expiring_soon"] } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "post": {
+        "summary": "Create Offer",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["business_id", "title", "category", "original_price", "offer_price", "start_date", "end_date"],
+                "properties": {
+                  "business_id": { "type": "string", "format": "uuid" },
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "category": { "type": "string" },
+                  "original_price": { "type": "number" },
+                  "offer_price": { "type": "number" },
+                  "start_date": { "type": "string", "format": "date" },
+                  "end_date": { "type": "string", "format": "date" },
+                  "terms_and_conditions": { "type": "string" },
+                  "status": { "type": "string", "enum": ["Draft", "Active", "Paused", "Expired", "Cancelled"] },
+                  "max_booking_per_customer": { "type": "integer", "default": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" }
+        }
+      }
+    },
+    "/api/offers/{id}": {
+      "get": {
+        "summary": "Get Offer by ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "put": {
+        "summary": "Update Offer",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "category", "original_price", "offer_price", "start_date", "end_date"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "category": { "type": "string" },
+                  "original_price": { "type": "number" },
+                  "offer_price": { "type": "number" },
+                  "start_date": { "type": "string", "format": "date" },
+                  "end_date": { "type": "string", "format": "date" },
+                  "terms_and_conditions": { "type": "string" },
+                  "status": { "type": "string" },
+                  "max_booking_per_customer": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated" }
+        }
+      },
+      "delete": {
+        "summary": "Delete Offer",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/slots": {
+      "get": {
+        "summary": "Get Slots",
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "post": {
+        "summary": "Create Slot",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["offer_id", "slot_date", "start_time", "end_time", "capacity"],
+                "properties": {
+                  "offer_id": { "type": "string", "format": "uuid" },
+                  "slot_date": { "type": "string", "format": "date" },
+                  "start_time": { "type": "string", "example": "15:00" },
+                  "end_time": { "type": "string", "example": "17:00" },
+                  "capacity": { "type": "integer" },
+                  "status": { "type": "string", "enum": ["Available", "Full", "Closed", "Expired", "Cancelled"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" }
+        }
+      }
+    },
+    "/api/slots/{id}": {
+      "put": {
+        "summary": "Update Slot",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["slot_date", "start_time", "end_time", "capacity"],
+                "properties": {
+                  "slot_date": { "type": "string", "format": "date" },
+                  "start_time": { "type": "string" },
+                  "end_time": { "type": "string" },
+                  "capacity": { "type": "integer" },
+                  "status": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "delete": {
+        "summary": "Delete Slot",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/offers/{offerId}/slots": {
+      "get": {
+        "summary": "Get Slots by Offer ID",
+        "parameters": [
+          { "name": "offerId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/bookings": {
+      "get": {
+        "summary": "Get Bookings list",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "post": {
+        "summary": "Create Booking",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["offer_id", "slot_id", "customer_name", "customer_phone", "people_count"],
+                "properties": {
+                  "offer_id": { "type": "string", "format": "uuid" },
+                  "slot_id": { "type": "string", "format": "uuid" },
+                  "customer_name": { "type": "string" },
+                  "customer_phone": { "type": "string" },
+                  "customer_email": { "type": "string" },
+                  "people_count": { "type": "integer", "default": 1 },
+                  "special_note": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" }
+        }
+      }
+    },
+    "/api/bookings/{id}": {
+      "get": {
+        "summary": "Get Booking by ID",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/bookings/{id}/status": {
+      "put": {
+        "summary": "Update Booking Status",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["Pending", "Confirmed", "Cancelled", "Completed", "No Show"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/dashboard/summary": {
+      "get": {
+        "summary": "Get Dashboard Summary Stats",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/api/dashboard/charts": {
+      "get": {
+        "summary": "Get Dashboard Chart Analytics",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
